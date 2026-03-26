@@ -1,0 +1,223 @@
+#include <SPACE01.h>
+#include <stdlib.h>
+
+#define NUM_SENSORS 8
+#define REF 500
+#define TURN_TIMEOUT 3000
+
+// เพิ่มสำหรับ Line Gap Handler
+#define BLACK_LINE_THRESHOLD 500   // ถ้า sensor น้อยกว่านี้ = เจอเส้นสีดำ
+#define WHITE_SURFACE_THRESHOLD 700 // ถ้า sensor มากกว่านี้ = พื้นสีขาว
+#define SEARCH_SPEED 40           // ความเร็วในการหาเส้น
+#define SEARCH_TIMEOUT 500       // timeout การหาเส้น (ms)
+#define MIN_LINE_SENSORS 1        // จำนวน sensor ขั้นต่ำที่ถือว่าเจอเส้น
+
+const int analogPins[NUM_SENSORS] = {A0, A1, A2, A3, A4, A5, A6, A7};
+uint16_t F[NUM_SENSORS];
+int MinValue[NUM_SENSORS];
+int MaxValue[NUM_SENSORS];
+int LineColor = 1;
+int LastError = 0;
+
+// ตัวแปรเพิ่มเติมสำหรับ Line Gap Handler
+int LastDirection = 0;
+unsigned long lineLastSeen = 0;
+
+void TrackLineColor(int Col) {
+  LineColor = Col;
+}
+
+void Read() {
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    F[i] = analogRead(analogPins[i]);
+  }
+}
+
+void ReadCalibrate() {
+  Read();
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    unsigned int calmin = MinValue[i];
+    unsigned int calmax = MaxValue[i];
+    int x = map(F[i], calmin, calmax, 0, 1000);
+    if (LineColor != 0) x = 1000 - x;
+    F[i] = constrain(x, 0, 1000);
+  }
+}
+
+void ShowRawSensor() {
+  Read();
+  Serial.print("Raw: ");
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    Serial.print("S");
+    Serial.print(i);
+    Serial.print(":");
+    Serial.print(F[i]);
+    if (i < NUM_SENSORS - 1) Serial.print(" | ");
+  }
+  Serial.println();
+}
+
+void CalibrateSensor(int pauseTime, int samples) {
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    MinValue[i] = 1000;
+    MaxValue[i] = 0;
+  }
+
+  for (int s = 0; s <= samples; s++) {
+    Read();
+    for (int i = 0; i < NUM_SENSORS; i++) {
+      MinValue[i] = min(F[i], MinValue[i]);
+      MaxValue[i] = max(F[i], MaxValue[i]);
+    }
+    delay(pauseTime);
+  }
+
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    MinValue[i] += 10;
+    MaxValue[i] -= 40;
+  }
+}
+
+void CalibrateRobotSensor() {
+  Serial.println("Press OK to start calibration");
+  OK();
+  Beep(100); delay(100);
+  CalibrateSensor(20, 200);
+  Beep(100);
+}
+
+int readPosition(int Track, int noise) {
+  unsigned long avg = 0;
+  unsigned int sum = 0;
+  static int last_value = 0;
+  ReadCalibrate();
+
+  bool online = false;
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    int value = F[i];
+    if (value > Track) online = true;
+    if (value > noise) {
+      avg += (long)value * (i * 1000);
+      sum += value;
+    }
+  }
+
+  if (!online) return last_value < (NUM_SENSORS - 1) * 1000 / 2 ? 0 : (NUM_SENSORS - 1) * 1000;
+  last_value = avg / sum;
+  return last_value;
+}
+
+// ===== LINE GAP HANDLER FUNCTIONS =====
+
+// ตรวจจับเส้นสีดำ (ใช้ค่า Raw แทน Calibrated)
+bool isLineDetected() {
+  Read(); // ใช้ raw values
+  int blackSensors = 0;
+  
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    if (F[i] < BLACK_LINE_THRESHOLD) {  // ค่าต่ำ = เจอเส้นสีดำ
+      blackSensors++;
+    }
+  }
+  
+  if (blackSensors >= MIN_LINE_SENSORS) {
+    lineLastSeen = millis();
+    return true;
+  }
+  return false;
+}
+
+// ===== MODIFIED PID FUNCTIONS =====
+
+void PID(int Speed, float Kp, int Kd) {
+  int Pos = readPosition(250, 50);
+  int Error = Pos - 3500;
+  int dError = Error - LastError;
+  int PID_Value = (Kp * Error) + (Kd * dError);
+  LastError = Error;
+  int LeftPower = constrain(Speed + PID_Value, -100, 100);
+  int RightPower = constrain(Speed - PID_Value, -100, 100);
+  Motor(LeftPower, RightPower);
+}
+
+
+// ===== ORIGINAL FUNCTIONS (ไม่เปลี่ยนแปลง) =====
+
+bool TurnLeft() {
+  unsigned long startTime = millis();
+  Motor(-50, 50);
+  delay(100);
+  while ((millis() - startTime) < TURN_TIMEOUT) {
+    ReadCalibrate();
+    if (F[6] < REF || F[5] < REF || F[4] < REF) {
+      Motor(20, -20);
+      delay(50);
+      return true;
+    }
+    Motor(-50, 50);
+  }
+  MotorStop();
+  return false;
+}
+
+bool TurnRight() {
+  unsigned long startTime = millis();
+  Motor(50, -50);
+  delay(100);
+  while ((millis() - startTime) < TURN_TIMEOUT) {
+    ReadCalibrate();
+    if (F[1] < REF || F[2] < REF || F[3] < REF) {
+      Motor(-20, 20);
+      delay(50);
+      return true;
+    }
+    Motor(50, -50);
+  }
+  MotorStop();
+  return false;
+}
+
+void TrackSelect(int Speed, float Kp, int Kd, char x) {
+  if (x == 's') {
+    MotorStop();
+  } else if (x == 'p') {
+    while (1) {
+      ReadCalibrate();
+      if (F[0] <= REF && F[7] <= REF) {
+        while (F[3] <= REF || F[4] <= REF) Motor(50, 50);
+        break;
+      }
+      PID(Speed, Kp, Kd);
+    }
+  } else if (x == 'l') {
+    while (F[7] > REF || F[6] > REF) PID(Speed, Kp, Kd);
+    TurnLeft();
+  } else if (x == 'r') {
+    while (F[0] > REF || F[1] > REF) PID(Speed, Kp, Kd);
+    TurnRight();
+  }
+}
+
+
+void TrackCrossL(int Speed, float Kp, int Kd) {
+  while (!(F[0] <= REF && F[1] <= REF)) PID(Speed, Kp, Kd);
+  TurnLeft();
+}
+
+void TrackCrossR(int Speed, float Kp, int Kd) {
+  while (!(F[6] <= REF && F[7] <= REF)) PID(Speed, Kp, Kd);
+  TurnRight();
+}
+
+void TrackCrossC(int Speed, float Kp, int Kd, char select) {
+  TrackSelect(Speed, Kp, Kd, select);
+}
+
+void TrackTime(int Speed, float Kp, int Kd, int TotalTime) {
+  unsigned long startTime = millis();
+  while (millis() - startTime < TotalTime) {
+    PID(Speed, Kp, Kd);
+    delay(1);
+  }
+  MotorStop();
+}

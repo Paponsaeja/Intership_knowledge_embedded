@@ -1,0 +1,28 @@
+/* Entry Point */
+ENTRY(Reset_Handler)
+
+/* Highest address of the user mode stack */
+_estack = ORIGIN(RAM) + LENGTH(RAM); /* end of "RAM" Ram type memory */
+
+_Min_Heap_Size = 0x800; /* required amount of heap 2 KB*/
+_Min_Stack_Size = 0x1000; /* required amount of stack 4 KB*/
+
+/* Memories definition */
+MEMORY
+{
+  RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 112K
+  FLASH (rx)     : ORIGIN = 0x08008000, LENGTH = 238K /* ส่วนเนื้อโปรแกรม */
+  APP_HEADER (rx): ORIGIN = 0x08043800, LENGTH = 2K   /* ส่วน Header ท้าย Slot */
+}
+
+/* Sections */
+SECTIONS
+{
+
+	/* บังคับให้ .app_header_section ไปวางที่ตำแหน่ง ORIGIN ของ APP_HEADER */
+  .app_header :
+  {
+    . = ALIGN(4);
+    KEEP(*(.app_header_section)) /* ดึงข้อมูลจาก C attribute มาวางที่นี่ */
+    . = ALIGN(4);
+  } > APP_HEADER

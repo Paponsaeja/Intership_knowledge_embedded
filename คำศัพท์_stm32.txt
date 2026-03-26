@@ -1,0 +1,38 @@
+EMI = Electromagnetic Interference = noise จาก การเหนี่ยวนำในขดลวด → เกิด แรงดันย้อนกลับ (back-EMF)
+EMF = Electromotive Force แรงคลื่นไฟฟ้า แรงผลักดันที่ทำให้กระแสไฟฟ้าเกิดขึ้นในวงจร
+Decoupling = แยก หรือ กัน Decoupling capacitor => 	ตัวเก็บประจุที่ต่อขนานระหว่างแหล่งจ่ายไฟกับกราวด์ใกล้กับ IC/MCU - กรอง noise ความถี่สูง - รักษาแรงดันให้คงที่
+						ทำตัวเป็น energy reservoir → จ่ายพลังงานทันทีเมื่อ supply line มีการแกว่ง
+Ripple = กันไฟจาก battery หรือ แหล่งจ่ายไฟ swing 
+HAL (Hardware Abstraction Layer) = ถูกออกแบบมาเพื่อช่วยให้การเขียนโค้ดควบคุม GPIO และ peripheral อื่น ๆ ง่ายขึ้น โดยไม่ต้องไปยุ่งกับ register โดยตรง 
+Register = ใน MCU คือช่องเก็บบิตที่ใช้ควบคุม, ตรวจสอบสถานะ, และแลกเปลี่ยนข้อมูลกับ peripheral มักจะ 8, 16, หรือ 32 บิต
+
+FSMC = Flexible static memory control เป็น Peripheral หน้าที่หลักของ FSMC คือการทำให้ STM32 สามารถติดต่อสื่อสารกับ หน่วยความจำภายนอก (External Memory) 						       ได้เสมือนว่าเป็นหน่วยความจำภายในชิปเอง
+MII = media independent interface คือมาตรฐานของ "จุดเชื่อมต่อ" ระหว่างส่วนควบคุม (MAC) ที่อยู่ในตัว MCU กับส่วนรับส่งสัญญาณทางกายภาพ (PHY Chip) ที่อยู่ข้างนอก
+MAC = Media Access Control  อยู่ในตัว STM32 ทำหน้าที่จัดการ Data Link Layer (จัดการ Package ข้อมูล)
+NRST = Negative reset ในชิป STM32 ทุกตัว ขา NRST คือขาที่ใช้สำหรับ "รีเซ็ตระบบ" เพื่อให้ไมโครคอนโทรลเลอร์กลับไปเริ่มต้นการทำงานใหม่ตั้งแต่บรรทัดแรกของ Code (Entry Point)
+	Active Low: ตัวอักษร "N" ด้านหน้าย่อมาจาก Negative หรือระบบตรรกะแบบ Active Low หมายความว่า "ถ้าขาเนื้มีแรงดันไฟฟ้าเป็น 0V (GND) ชิปจะถูกสั่งให้รีเซ็ตทันที"
+TTL = Transistor-Transistor Logic , 
+
+AHB = Advanced High-performance Bus 
+APB = Advanced Peripheral Bus 
+SWV = Serial Wire Viewer
+WIP = Write In Progress ใน Status Register
+
+CCM = Core couple memory ควรใช้เก็บ (OS Stack / Heap: ถ้าใช้ FreeRTOS) ข้อมูลสำหรับทำ Digital Signal Processing (DSP) ข้อเสีย ติดต่อ DMA ไปหา ethernet ไม่ได้ 
+
+IWDG = independence watchdog หากโปรแกรมเกิดอาการ "ค้าง" (Hang) หรือติดอยู่ใน Infinite Loop ที่ไม่พึงประสงค์ IWDG จะทำหน้าที่ สั่งรีเซ็ต (Reset) จินตนาการว่า IWDG คือตัวนับถอยหลัง (Down-counter) dev จะต้องไปตั้ง refresh เอง , Clock แยกอิสระ: IWDG ใช้สัญญาณนาฬิกาจาก LSI (Low Speed Internal) ซึ่งมีความถี่ประมาณ 32 kHz
+
+WWDG = Window watchdog ถ้า IWDG คือสุนัขที่ขอแค่ให้เราให้อาหารก่อนมันจะหิวตาย (นับถอยหลังถึง 0) WWDG จะเป็นสุนัขที่ "เลือกมาก" กว่านั้นครับ 
+WWDG จะนับถอยหลังเหมือนกัน แต่จะมีการเช็ค 2 เงื่อนไขที่ทำให้เครื่องรีเซ็ต:
+ช้าเกินไป (Lower Bound): ถ้านับจนถึงค่าต่ำสุด ($0\times 40$) แล้วคุณยังไม่ยอมรีเฟรช -> Reset!
+เร็วเกินไป (Upper Bound): ถ้าคุณพยายามรีเฟรชในขณะที่ตัวนับยังสูงกว่าค่าที่กำหนด (Window Value) -> Reset!
+	ในงานวิศวกรรมที่ซีเรียสมากๆ (เช่น ระบบเบรก รถยนต์ หรือระบบควบคุมเครื่องจักร) บางครั้งโปรแกรมไม่ได้ "ค้าง" แต่เกิดอาการ "รวน" (Software Glitch) จนทำให้โปรแกรมวนลูปเร็วผิดปกติ หรือกระโดดไปทำงานในจุดที่ไม่ควรทำ
+
+คุณสมบัติ			IWDG (Independent)		WWDG (Window)
+Clock Source	LSI (32 kHz) - แยกอิสระ	PCLK1 (APB1) - วิ่งตามระบบหลัก
+ความแม่นยำ		ต่ำ (เน้นรอดตาย)			สูงมาก (เน้นความถูกต้องของเวลา)
+การใช้งาน			ป้องกันเครื่องค้างทั่วไป			ป้องกันโปรแกรมทำงานผิดจังหวะ
+ความยากในการเขียน	ง่าย						ยาก (ต้องคำนวณ Timing ให้เป๊ะ)
+
+PCLK1 (APB1)
+HCLK (AHB)

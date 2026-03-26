@@ -1,0 +1,142 @@
+
+🟦 A–C (สำคัญสุด ๆ ของ STM32)
+ABI – Application Binary Interface
+กติกาการใช้ register, การส่ง argument ฟังก์ชัน
+ADC – Analog to Digital Converter
+โมดูลแปลง Analog → Digital เช่น ค่าจากเซนเซอร์
+AHB / APB – Advanced High/Peripheral Bus
+Bus ภายใน MCU (ความเร็วไม่เท่ากัน)
+ALU – Arithmetic Logic Unit
+ส่วนคำนวณใน CPU
+ARM – Architecture ของ STM32
+Cortex-M0/M3/M4/M7/M33
+BOD/BOR – Brown-Out Detection/Reset
+วงจร reset ตอนไฟต่ำ
+BOOT0/1
+Pin สำหรับเลือก boot mode (Flash / System / SRAM)
+BRR – Baud Rate Register
+ตั้ง baud rate ให้ UART
+BSS
+Memory section สำหรับตัวแปร global/init = 0
+BKP / Backup Domain
+ส่วนของ RTC, LSE battery backup
+
+🟦 C–E
+CAN – Controller Area Network
+โปรโตคอลสำหรับรถยนต์ / อุตสาหกรรม
+CRC – Cyclic Redundancy Check
+ใช้เช็คความถูกต้องของข้อมูล
+CLK / SYSCLK / HCLK / PCLK
+ระบบ clock ทั้งหมดใน MCU
+CMSIS – Cortex Microcontroller Software Interface Standard
+Lib มาตรฐานของ ARM (register definitions)
+CPU – Central Processing Unit
+แกนประมวลผล
+CPSID/CPSIE
+สั่ง enable/disable interrupt บน ARM
+DMA – Direct Memory Access
+โอนไฟล์ RAM ↔ Peripheral ไม่ต้องผ่าน CPU
+DWT – Data Watchpoint & Trace
+นับ cycle, debug profiling
+
+🟦 E–G
+EXTI – External Interrupt
+ใช้ interrupt จาก pin
+FPU – Floating Point Unit
+STM32F4/F7/M7 มี ฮาร์ดแวร์ float
+FLASH
+พื้นที่เก็บโปรแกรม
+FSMC / FMC
+ตัวควบคุม external memory เช่น SRAM, LCD
+GND / VSS
+กราวด์ของ MCU
+GPIO – General Purpose IO
+ขาดิจิตอล Input/Output
+
+🟦 H–I
+HAL – Hardware Abstraction Layer
+Library ของ ST ใช้งานง่าย
+HSE / HSI
+External / Internal oscillator
+I2C – Inter-Integrated Circuit
+บัสสื่อสารสองเส้น SCL/SDA
+IAP – In-Application Programming
+อัปเฟิร์มแวร์ในตัว (ไม่ต้องใช้อุปกรณ์โปรแกรม)
+IPR – Interrupt Priority Register
+จัดลำดับความสำคัญของ interrupt
+IRQ – Interrupt Request
+คำขอ interrupt
+
+🟦 L–M
+LDO – Low Dropout Regulator
+วงจรแปลงแรงดันไฟในบอร์ด
+LSE / LSI
+Oscillator ช้า 32.768 kHz ใช้ RTC
+LL – Low Layer Library
+Lib ระดับ register เร็วกว่า HAL
+MCU – Microcontroller Unit
+ไมโครคอนโทรลเลอร์
+MMIO – Memory-Mapped I/O
+การ map register ของ peripheral เป็น address
+MPU – Memory Protection Unit
+ป้องกันการ access memory ผิด
+
+🟦 N–P
+NVIC – Nested Vectored Interrupt Controller
+ตัวควบคุม interrupt
+NVIC ISER/ICER
+enable/disable interrupt
+NRST – Reset Pin
+ODR / IDR
+Output Data Register / Input Data Register ของ GPIO
+PLL – Phase-Locked Loop
+ใช้คูณความถี่ clock
+PWM – Pulse Width Modulation
+ใช้ควบคุมมอเตอร์/ไฟ LED dimming
+
+🟦 Q–R
+RCC – Reset and Clock Control
+เปิด/ปิด clock ของ peripheral
+ROM/RAM
+พื้นที่โปรแกรม / พื้นที่ทำงาน
+RTC – Real-Time Clock
+เวลาแบบถาวร (มีแบตสำรอง)
+
+🟦 S
+SCB – System Control Block => ควบคุม System Handler, exceptions
+SCS – System Control Space => ที่อยู่ register ระบบ 0xE000E000
+SP – Stack Pointer => ตำแหน่ง stack ปัจจุบัน
+SRAM – Static RAM => ที่เก็บตัวแปร
+SVC / SYSTICK => Software interrupt / Timer 1 ms
+SWD – Serial Wire Debug => โปรโตคอล debug ของ STM32
+SPI – Serial Peripheral Interface => บัสความเร็วสูง
+
+🟦 T–W
+TIM – Timer
+ใช้ทำ delay, PWM, input capture
+TRNG – True Random Number Generator
+สร้างเลขสุ่มฮาร์ดแวร์
+UART/USART
+โปรโตคอล serial
+USB FS/HS
+Full Speed / High Speed USB
+VDD / VCC
+ไฟเลี้ยงของ MCU
+VTOR – Vector Table Offset Register
+ชี้ตำแหน่งของ interrupt vector table
+
+🟦 คำศัพท์ระดับ ARM Architecture ที่ต้องรู้
+PSR – Program Status Register
+Flag N, Z, C, V
+LR – Link Register
+เก็บ return address
+PC – Program Counter
+ตำแหน่งคำสั่งปัจจุบัน
+SP / MSP / PSP
+Stack Pointer หลัก / สำหรับ OS
+Thumb/Thumb-2
+ชุดคำสั่งของ ARM
+
+🟩 ต้องการแบบ PDF ที่ใส่คำอธิบายเต็ม + ผังภาพด้วยไหม?
+สามารถรวมให้ออกมาเป็น “STM32 Quick Reference Dictionary” แบบอ่านง่าย ๆ พร้อมภาพประกอบให้ Zack เอาไปอ่านทบทวนได้เลย!
+
